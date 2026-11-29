@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d121a">
+  <meta name="description" content="A flexible learning and competition preparation tracker that builds a date-wise daily roadmap from your selected goals.">
+  <title>Roadmap Studio — Study Desk</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <script>
+    // Apply the saved appearance before CSS paints to avoid a brief theme flash.
+    try {
+      const saved = JSON.parse(localStorage.getItem('roadmap-studio-v1') || 'null');
+      document.documentElement.dataset.theme = saved?.theme === 'light' ? 'light' : 'dark';
+    } catch { document.documentElement.dataset.theme = 'dark'; }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="main-area">
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="Roadmap Studio home" data-goto="overview">
+        <span class="brand-mark">R</span>
+        <span class="brand-copy"><strong>Roadmap Studio</strong><small>LEARN · BUILD · COMPETE</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview">Home</button>
+        <button class="nav-item" data-view="roadmap">Roadmap</button>
+        <button class="nav-item" data-view="daily">Daily log</button>
+        <button class="nav-item" data-view="goals">Goals</button>
+        <button class="nav-item" data-view="resources">Resources</button>
+        <button class="nav-item" data-view="settings">Settings</button>
+      </nav>
+      <div class="top-actions">
+        <span class="storage-pill"><i class="status-dot"></i><span id="storageLabel">Local mode</span></span>
+        <button class="theme-toggle" id="themeToggle" type="button" title="Toggle appearance" aria-label="Toggle appearance">◐</button>
+      </div>
+      <span id="viewTitle" hidden>Overview</span>
+    </header>
+
+    <section class="view active" id="view-overview">
+      <div class="hero-grid">
+        <article class="hero-card glass-card">
+          <span class="eyebrow">YOUR PERSONAL STUDY SPACE</span>
+          <h1 id="welcomeTitle">Study desk.</h1>
+          <p id="welcomeSub">Build a focused plan around the skills and competitions you choose.</p>
+          <button class="button primary" id="createRoadmapButton" type="button">＋ Create roadmap</button>
+        </article>
+        <article class="next-card glass-card">
+          <div class="next-card-top"><span class="eyebrow">YOUR NEXT SESSION</span><span class="next-mark">↗</span></div>
+          <h2 id="nextDayTitle">Your next session will appear here</h2>
+          <p id="nextDayText">Choose your goals and study pace to generate a day-by-day plan.</p>
+          <button class="button light" id="openNextDay" type="button" disabled>Open today's tasks <span>→</span></button>
+        </article>
+      </div>
+
+      <div class="section-heading"><div><span class="eyebrow">QUICK NAVIGATION</span><h2>Jump in</h2></div><span class="section-note">Choose a workspace</span></div>
+      <div class="jump-list glass-card">
+        <button class="jump-row" data-goto="roadmap"><span class="jump-icon">▤</span><span><strong>My roadmap</strong><small>Day-by-day tasks and learning resources</small></span><span class="jump-arrow">→</span></button>
+        <button class="jump-row" data-goto="daily"><span class="jump-icon">☷</span><span><strong>Daily completion</strong><small>Record planned work, extra work and actual dates</small></span><span class="jump-arrow">→</span></button>
+        <button class="jump-row" data-goto="goals"><span class="jump-icon">◎</span><span><strong>Goals & progress</strong><small>Track each selected preparation goal</small></span><span class="jump-arrow">→</span></button>
+        <button class="jump-row" data-goto="resources"><span class="jump-icon">▧</span><span><strong>Resources & tools</strong><small>Open relevant references, ChatGPT notes and Claude</small></span><span class="jump-arrow">→</span></button>
+      </div>
+    </section>
+
+    <section class="view" id="view-roadmap">
+      <div class="page-heading"><div><div class="eyebrow">YOUR SCHEDULE</div><h1>My roadmap</h1><p>Day numbers stay in order. Dates are calculated from your selected start date.</p></div><button class="button secondary" id="editRoadmapButton" type="button">Edit plan</button></div>
+      <div class="filter-row"><input class="field search-field" id="roadmapSearch" type="search" placeholder="Search topics or tasks…"><select class="field" id="phaseFilter"><option value="all">All phases</option><option value="1">Learn · Foundations</option><option value="2">Build · Focused prep</option><option value="3">Compete · Timed solving</option></select><label class="date-jump-label">Jump to date<input class="field" id="roadmapDateJump" type="date" aria-label="Jump to date"></label></div>
+      <div class="roadmap-summary" id="roadmapSummary"></div>
+      <div id="roadmapList" class="roadmap-list"><div class="empty-state">Create your roadmap to see the daily plan.</div></div>
+      <div class="load-row"><button class="button secondary" id="loadMoreDays" type="button" hidden>Show more days</button></div>
+    </section>
+
+    <section class="view" id="view-daily">
+      <div class="page-heading"><div><div class="eyebrow">PLANNED VS. ACTUAL</div><h1>Daily completion</h1><p>Review scheduled work and record what you actually completed.</p></div><button class="button primary" id="addExtraTop" type="button">＋ Add extra work</button></div>
+      <div class="date-toolbar"><button class="button secondary compact" id="previousDate" type="button">← Previous</button><label class="date-label">Selected date <input class="field" type="date" id="logDate"></label><button class="button secondary compact" id="nextDate" type="button">Next →</button><button class="text-button" id="goToday" type="button">Today</button></div>
+      <div class="daily-summary-grid" id="dailySummary"></div>
+      <div class="daily-columns">
+        <article class="panel-card glass-card"><div class="panel-heading"><div><span class="eyebrow">ON THE PLAN</span><h2>Scheduled tasks</h2></div></div><div id="plannedForDate" class="compact-task-list"></div></article>
+        <article class="panel-card glass-card"><div class="panel-heading"><div><span class="eyebrow">BEYOND THE PLAN</span><h2>Extra work</h2></div></div><div id="extrasForDate" class="extra-list"></div></article>
+      </div>
+      <article class="panel-card glass-card notes-card"><div class="panel-heading"><div><span class="eyebrow">OPTIONAL</span><h2>Daily note</h2></div><span class="save-hint" id="noteSaveHint">Saved locally</span></div><textarea id="dailyNote" class="field note-field" rows="3" placeholder="A short note about what went well or what to revisit…"></textarea></article>
+      <article class="panel-card glass-card history-card"><div class="panel-heading"><div><span class="eyebrow">HISTORY</span><h2>Date-wise completion</h2></div><span class="muted small" id="historyRange"></span></div><div id="historyTable" class="history-table"></div></article>
+    </section>
+
+    <section class="view" id="view-goals">
+      <div class="page-heading"><div><div class="eyebrow">LONG-TERM DIRECTION</div><h1>Goals & progress</h1><p>Progress for the goals in your plan.</p></div></div>
+      <div class="goal-grid" id="goalGrid"><div class="empty-state">Create a roadmap to activate your selected goals.</div></div>
+    </section>
+
+    <section class="view" id="view-resources">
+      <div class="page-heading"><div><div class="eyebrow">LEARNING LIBRARY</div><h1>Resources</h1><p>References follow the modules selected in your roadmap.</p></div><input class="field search-field" type="search" id="resourceSearch" placeholder="Search resources…"></div>
+      <div class="resource-layout">
+        <section class="resource-column"><div class="section-heading resource-section-heading"><div><span class="eyebrow">SELECTED REFERENCES</span><h2>Study material</h2></div></div><div id="resourceGroups" class="resource-groups"></div></section>
+        <aside class="resource-tools glass-card"><div class="panel-heading"><div><span class="eyebrow">STUDY TOOLS</span><h2>Tools</h2></div></div>
+          <article class="resource-tool-row"><div class="tool-icon" aria-hidden="true"><svg class="openai-mark" viewBox="0 0 24 24" role="img" aria-label="OpenAI logo" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></div><div><h3>ChatGPT: concise notes</h3><p>Paste a task's links and ask for short, structured notes with examples and common pitfalls.</p><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT ↗</a></div></article>
+          <article class="resource-tool-row"><div class="tool-icon claude-icon" role="img" aria-label="Claude logo"><svg class="claude-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="#D97757" d="M11.376 24L10.776 23.544L10.44 22.8L10.776 21.312L11.16 19.392L11.472 17.856L11.76 15.96 L11.928 15.336L11.904 15.288L11.784 15.312L10.344 17.28L8.16 20.232L6.432 22.056 L6.024 22.224L5.304 21.864L5.376 21.192L5.784 20.616L8.16 17.568L9.6 15.672L10.536 14.592 L10.512 14.448H10.464L4.128 18.576L3 18.72L2.496 18.264L2.568 17.52L2.808 17.28L4.704 15.96 L9.432 13.32L9.504 13.08L9.432 12.96H9.192L8.4 12.912L5.712 12.84L3.384 12.744L1.104 12.624 L0.528 12.504L0 11.784L0.048 11.424L0.528 11.112L1.224 11.16L2.736 11.28L5.016 11.424 L6.672 11.52L9.12 11.784H9.504L9.552 11.616L9.432 11.52L9.336 11.424L6.96 9.84L4.416 8.16 L3.072 7.176L2.352 6.672L1.992 6.216L1.848 5.208L2.496 4.488L3.384 4.56L3.6 4.608 L4.488 5.304L6.384 6.768L8.88 8.616L9.24 8.904L9.408 8.808V8.736L9.24 8.472L7.896 6.024 L6.456 3.528L5.808 2.496L5.64 1.872C5.576 1.656 5.544 1.416 5.544 1.152L6.288 0.144001 L6.696 0L7.704 0.144001L8.112 0.504001L8.736 1.92L9.72 4.152L11.28 7.176L11.736 8.088 L11.976 8.904L12.072 9.168H12.24V9.024L12.36 7.296L12.6 5.208L12.84 2.52L12.912 1.752 L13.296 0.840001L14.04 0.360001L14.616 0.624001L15.096 1.32L15.024 1.752L14.76 3.6 L14.184 6.504L13.824 8.472H14.04L14.28 8.208L15.264 6.912L16.92 4.848L17.64 4.032 L18.504 3.12L19.056 2.688H20.088L20.832 3.816L20.496 4.992L19.44 6.336L18.552 7.464 L17.28 9.168L16.512 10.536L16.584 10.632H16.752L19.608 10.008L21.168 9.744L22.992 9.432 L23.832 9.816L23.928 10.2L23.592 11.016L21.624 11.496L19.32 11.952L15.888 12.768 L15.84 12.792L15.888 12.864L17.424 13.008L18.096 13.056H19.728L22.752 13.272L23.544 13.8 L24 14.424L23.928 14.928L22.704 15.528L21.072 15.144L17.232 14.232L15.936 13.92H15.744 V14.016L16.848 15.096L18.84 16.896L21.36 19.224L21.48 19.8L21.168 20.28L20.832 20.232 L18.624 18.552L17.76 17.808L15.84 16.2H15.72V16.368L16.152 17.016L18.504 20.544 L18.624 21.624L18.456 21.96L17.832 22.176L17.184 22.056L15.792 20.136L14.376 17.952 L13.224 16.008L13.104 16.104L12.408 23.352L12.096 23.712L11.376 24Z"/></svg></div><div><h3>Claude: clear doubts</h3><p>Use it for follow-up questions, debugging explanations and comparing solution approaches.</p><a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Open Claude ↗</a></div></article>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <div class="page-heading"><div><div class="eyebrow">YOUR PREFERENCES</div><h1>Settings</h1><p>Manage dates, test data, cloud sync and optional reminders.</p></div></div>
+      <div class="settings-grid">
+        <article class="settings-card glass-card"><div class="panel-heading"><div><span class="eyebrow">ROADMAP CONTROL</span><h2>Dates & testing</h2></div><span class="settings-icon">⚙</span></div>
+          <label class="form-label">New Day 1 date<input class="field" type="date" id="newStartDate"></label><p class="help-text">Recalculate calendar dates while keeping day numbers and task progress.</p>
+          <button class="button secondary full" id="applyStartDate" type="button">Update start date</button>
+          <div class="divider"></div>
+          <div class="test-row"><div><strong>Load sample progress</strong><small>Add a few completed tasks for testing.</small></div><button class="button secondary" id="loadDemoData" type="button">Load demo</button></div>
+          <div class="test-row"><div><strong>Reset progress</strong><small>Clear checkmarks, extra work, notes and task moves.</small></div><button class="button danger" id="resetProgress" type="button">Reset</button></div>
+          <div class="test-row"><div><strong>Reset roadmap</strong><small>Remove the plan and choose again.</small></div><button class="button danger" id="resetRoadmap" type="button">Reset plan</button></div>
+        </article>
+        <article class="settings-card glass-card"><div class="panel-heading"><div><span class="eyebrow">CLOUD STORAGE</span><h2>Connect Firebase</h2></div><span class="settings-icon">☁</span></div>
+          <p class="help-text">Optional. Without Firebase, progress stays in this browser. Connect your own Firebase project to sync across devices.</p>
+          <label class="form-label">Firebase Web App configuration<textarea class="field config-textarea" id="firebaseConfigInput" rows="7" placeholder='{"apiKey":"…","authDomain":"…","projectId":"…","appId":"…","messagingSenderId":"…"}'></textarea></label>
+          <button class="button primary full" id="connectFirebase" type="button">Connect project</button><div class="connection-status" id="firebaseStatus"><span class="status-dot"></span> Not connected</div>
+          <div id="authPanel" hidden><div class="divider"></div><div class="auth-heading"><strong>Account</strong><button class="text-button" id="signOutButton" type="button" hidden>Sign out</button></div>
+            <label class="form-label">Email<input class="field" type="email" id="authEmail" placeholder="you@example.com" autocomplete="email"></label>
+            <label class="form-label">Password<input class="field" type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password"></label>
+            <div class="button-row"><button class="button secondary" id="signInButton" type="button">Sign in</button><button class="button primary" id="signUpButton" type="button">Create account</button></div>
+            <p class="help-text" id="authHelp">Create an account or sign in to sync your roadmap.</p><button class="text-button" id="verifyEmailButton" type="button">Resend verification / refresh status</button>
+          </div>
+        </article>
+        <article class="settings-card glass-card"><div class="panel-heading"><div><span class="eyebrow">THIS DEVICE</span><h2>Browser notifications</h2></div><span class="settings-icon">♢</span></div>
+          <label class="form-label">Reminder time<input class="field" type="time" id="notificationTime" value="08:00"></label>
+          <p class="help-text">Local reminders work while the tracker is open in this browser.</p>
+          <div class="button-row"><button class="button secondary" id="enableBrowserNotifications" type="button">Enable</button><button class="button secondary" id="disableBrowserNotifications" type="button" disabled>Disable</button></div><div class="connection-status" id="notificationStatus">Notifications are off.</div>
+          <div class="divider"></div><label class="form-label">Firebase Web Push VAPID public key<input class="field" type="text" id="vapidKey" placeholder="Paste your Firebase Web Push key"></label>
+          <button class="button secondary full" id="enablePushButton" type="button">Enable background push</button><button class="text-button full" id="disablePushButton" type="button" hidden disabled>Disable background push</button>
+          <small class="help-text">Background push requires Firebase Cloud Functions. See the setup guide.</small>
+        </article>
+        <article class="settings-card glass-card"><div class="panel-heading"><div><span class="eyebrow">OPTIONAL EMAIL</span><h2>Daily email reminders</h2></div><span class="settings-icon">✉</span></div>
+          <p class="help-text">Optional. Uses your verified Firebase sign-in email; no mailbox access is requested. A deployed email function is required.</p>
+          <label class="switch-row"><span><strong>Receive daily reminders</strong><small>One reminder with your day number and tracker link.</small></span><input type="checkbox" id="emailReminderToggle"></label>
+          <button class="button secondary full" id="saveEmailReminder" type="button">Save email preference</button><div class="connection-status" id="emailStatus">Connect Firebase and verify your email to enable this.</div>
+        </article>
+      </div>
+      <article class="settings-card glass-card danger-zone"><div class="panel-heading"><div><span class="eyebrow">DATA SAFETY</span><h2>Backup & restore</h2></div></div><p class="help-text">Download a backup before resetting progress or moving to another browser.</p><div class="button-row"><button class="button secondary" id="settingsBackup" type="button">Download backup</button><label class="button secondary file-button" for="backupImport">Import backup</label><input type="file" id="backupImport" accept="application/json" hidden></div></article>
+    </section>
+
+    <footer class="app-footer"><span>Roadmap Studio</span><span>Local-first · Firebase optional</span></footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden><section class="modal glass-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button><div id="modalContent"></div></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="globalImport" accept="application/json" hidden>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

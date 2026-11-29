@@ -1,0 +1,13 @@
+{
+  "name": "Roadmap Studio — Personal Learning Tracker",
+  "short_name": "Roadmap Studio",
+  "description": "A flexible daily tracker for learning, projects and competition preparation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d121a",
+  "theme_color": "#0d121a",
+  "icons": [
+    { "src": "./assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
